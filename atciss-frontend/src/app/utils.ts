@@ -8,8 +8,13 @@ export const z4 = zn(4)
 
 export function localStorageOrDefault<T>(item: string, fallback: T): T {
   const localStorageValue = localStorage.getItem(item)
+  if (!localStorageValue) return fallback
 
-  return localStorageValue ? JSON.parse(localStorageValue) : fallback
+  try {
+    return JSON.parse(localStorageValue)
+  } catch {
+    return fallback
+  }
 }
 
 export function setLocalStorage<T>(item: string, value: T): T {

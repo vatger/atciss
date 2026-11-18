@@ -39,6 +39,12 @@ class Application(BaseSettings):
     ROSTER_API_TOKEN: str = "invalid"
     GDPR_API_TOKEN: str = "invalid"
     CARTO_MAP_TOKEN: str = "invalid"
+    WX_RADAR_WMS_URL: str = "https://maps.dwd.de/geoserver/wms"
+    WX_RADAR_CAPABILITIES_URL: str = (
+        "https://maps.dwd.de/geoserver/dwd/Niederschlagsradar/ows"
+        "?service=WMS&version=1.3.0&request=GetCapabilities"
+    )
+    WX_RADAR_IMAGE_WIDTH: int = 1200
 
     DATABASE_DSN: PostgresDsn = cast(
         "PostgresDsn", "postgresql+asyncpg://postgres:fnord@localhost/atciss"
