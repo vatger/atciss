@@ -1,21 +1,22 @@
 import { useAppSelector } from "app/hooks"
 import { DateTime } from "luxon"
 import { useEffect, useState } from "react"
-import { Pane, TileLayer, WMSTileLayer } from "react-leaflet"
+import { Pane, TileLayer } from "react-leaflet"
 import { api } from "services/api"
 import {
   selectDFSOnMap,
-  selectDWDOnMap,
+  selectWxRadarOnMap,
   selectLightning,
   selectOpenFlightmapsOnMap,
   selectSatelliteOnMap,
 } from "services/mapSlice"
 import { useColorMode } from "theme-ui"
+import { WxRadarLayer } from "./WxRadarLayer"
 
 export const BackgroundTiles = () => {
   const ofm = useAppSelector(selectOpenFlightmapsOnMap)
   const dfs = useAppSelector(selectDFSOnMap)
-  const dwd = useAppSelector(selectDWDOnMap)
+  const wxRadar = useAppSelector(selectWxRadarOnMap)
   const lightning = useAppSelector(selectLightning)
   const satellite = useAppSelector(selectSatelliteOnMap)
   const [colorMode] = useColorMode()
@@ -63,23 +64,7 @@ export const BackgroundTiles = () => {
           url="https://ais.dfs.de/static-maps/icao500/tiles/{z}/{x}/{y}.png"
         />
       )}
-      {dwd && (
-        <Pane name="wxradar" style={{ zIndex: 300 }}>
-          <WMSTileLayer
-            attribution="Deutscher Wetterdienst (DWD)"
-            url="https://maps.dwd.de/geoserver/wms"
-            params={{
-              layers: "dwd:Niederschlagsradar",
-              transparent: true,
-              format: "image/png",
-              // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-              // @ts-ignore
-              cachebust: cachebust.toUTC().toISO(),
-            }}
-            opacity={1}
-          />
-        </Pane>
-      )}
+      {wxRadar && <WxRadarLayer />}
       {lightning && (
         <Pane name="lightning" style={{ zIndex: 370 }}>
           <TileLayer

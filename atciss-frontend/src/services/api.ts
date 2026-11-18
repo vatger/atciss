@@ -14,7 +14,7 @@ import { LoaDoc, LoaItem } from "types/loa"
 import { Notam } from "types/notam"
 import { SectorData } from "types/vatglasses"
 import { AerodromeTraffic, Atis, Controller } from "types/vatsim"
-import { MetarTuple, Sigmet } from "types/wx"
+import { MetarTuple, WxRadarFrames, Sigmet } from "types/wx"
 import { AppConfig } from "types/appConfig"
 
 export const api = createApi({
@@ -263,6 +263,12 @@ export const api = createApi({
         method: "POST",
       }),
       invalidatesTags: (_r, _e, arg) => [{ type: "sectorstatus", id: arg.id }],
+    }),
+
+    wxRadarFrames: builder.query<WxRadarFrames, void>({
+      query: () => ({
+        url: "wx-radar",
+      }),
     }),
 
     sigmet: builder.query<Sigmet[], string[]>({

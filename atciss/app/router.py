@@ -28,6 +28,7 @@ from .controllers import (
     taf,
     traffic,
     vatsim,
+    wx_radar,
 )
 
 root_api_router = APIRouter(prefix="/api")
@@ -51,6 +52,7 @@ root_api_router.include_router(loa.router, tags=["airspace"])
 root_api_router.include_router(metar.router, tags=["wx"])
 root_api_router.include_router(navaid.router, tags=["navaid"])
 root_api_router.include_router(notam.router, tags=["notam"])
+root_api_router.include_router(wx_radar.router, tags=["wx"])
 root_api_router.include_router(sectorstatus.router, tags=["sectorstatus"])
 root_api_router.include_router(sigmet.router, tags=["wx"])
 root_api_router.include_router(taf.router, tags=["wx"])

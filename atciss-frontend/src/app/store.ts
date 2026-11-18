@@ -16,6 +16,7 @@ import { idvsReducer } from "services/idvsSlice"
 import { api } from "services/api"
 import { loaDocsReducer } from "services/loaDocsSlice"
 import { windApi } from "services/windApi"
+import { createWxRadarPlayback } from "services/wxRadarPlayback"
 
 export const appReducer = combineReducers({
   [api.reducerPath]: api.reducer,
@@ -34,7 +35,9 @@ export const appReducer = combineReducers({
 export const store = configureStore({
   reducer: appReducer,
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(api.middleware, windApi.middleware),
+    getDefaultMiddleware()
+      .prepend(createWxRadarPlayback())
+      .concat(api.middleware, windApi.middleware),
 })
 
 setupListeners(store.dispatch)

@@ -1,5 +1,10 @@
 import { PayloadAction, createSlice } from "@reduxjs/toolkit"
 import { RootState } from "../app/store"
+import {
+  WX_RADAR_DEFAULT_RANGE,
+  clampWxRadarOffset,
+  moveHandle,
+} from "../app/wxRadarTime"
 import { localStorageOrDefault, setLocalStorage } from "../app/utils"
 
 export const WIND_LEVELS = [
@@ -31,7 +36,13 @@ interface MapState {
   level: number
   ofm: boolean
   dfs: boolean
-  dwd: boolean
+  wxRadar: boolean
+  wxRadarOffset: number
+  wxRadarRangeStart: number
+  wxRadarRangeEnd: number
+  wxRadarPlaying: boolean
+  wxRadarFrameOffset: number | null
+  wxRadarLoadedUrls: string[]
   satellite: boolean
   lightning: boolean
   sectors: boolean
@@ -56,7 +67,16 @@ const mapSlice = createSlice({
     level: queryParams.get("level") ?? localStorageOrDefault("map.level", 200),
     ofm: localStorageOrDefault("map.ofm", true),
     dfs: localStorageOrDefault("map.dfs", false),
-    dwd: localStorageOrDefault("map.dwd", false),
+    wxRadar: localStorageOrDefault("map.wxRadar", false),
+    wxRadarOffset: clampWxRadarOffset(
+      localStorageOrDefault("map.wxRadarOffset", 0),
+    ),
+    // The loop range is deliberately not persisted: it resets on every load.
+    wxRadarRangeStart: WX_RADAR_DEFAULT_RANGE.start,
+    wxRadarRangeEnd: WX_RADAR_DEFAULT_RANGE.end,
+    wxRadarPlaying: false,
+    wxRadarFrameOffset: null,
+    wxRadarLoadedUrls: [],
     satellite: localStorageOrDefault("map.satellite", false),
     lightning: localStorageOrDefault("map.lightning", false),
     sectors:
@@ -94,8 +114,61 @@ const mapSlice = createSlice({
       )
       if (active) state.wind = setLocalStorage("map.wind", false)
     },
-    setDWD(state, { payload: active }: PayloadAction<boolean>) {
-      state.dwd = setLocalStorage("map.dwd", active)
+    setWxRadar(state, { payload: active }: PayloadAction<boolean>) {
+      state.wxRadar = setLocalStorage("map.wxRadar", active)
+      if (!active) {
+        state.wxRadarPlaying = false
+        state.wxRadarFrameOffset = null
+        state.wxRadarLoadedUrls = []
+      }
+    },
+    // The wx radar images that have finished loading (or failed, which must not
+    // block a loop either); it is what the loop and the control's progress
+    // count are derived from.
+    markWxRadarImageLoaded(state, { payload: url }: PayloadAction<string>) {
+      if (!state.wxRadarLoadedUrls.includes(url))
+        state.wxRadarLoadedUrls.push(url)
+    },
+    markWxRadarImageGone(state, { payload: url }: PayloadAction<string>) {
+      state.wxRadarLoadedUrls = state.wxRadarLoadedUrls.filter((u) => u !== url)
+    },
+    setWxRadarOffset(state, { payload: offset }: PayloadAction<number>) {
+      state.wxRadarOffset = setLocalStorage(
+        "map.wxRadarOffset",
+        clampWxRadarOffset(offset),
+      )
+      state.wxRadarPlaying = false
+      state.wxRadarFrameOffset = null
+    },
+    setWxRadarRangeHandle(
+      state,
+      { payload }: PayloadAction<{ which: "start" | "end"; offset: number }>,
+    ) {
+      // moveHandle keeps the handles ordered and on the bar.
+      const range = moveHandle(
+        { start: state.wxRadarRangeStart, end: state.wxRadarRangeEnd },
+        payload.which,
+        payload.offset,
+      )
+      state.wxRadarRangeStart = range.start
+      state.wxRadarRangeEnd = range.end
+    },
+    setWxRadarPlaying(state, { payload: playing }: PayloadAction<boolean>) {
+      if (!playing && state.wxRadarFrameOffset !== null) {
+        // Pausing keeps the frame that is on screen.
+        state.wxRadarOffset = setLocalStorage(
+          "map.wxRadarOffset",
+          state.wxRadarFrameOffset,
+        )
+      }
+      state.wxRadarPlaying = playing
+      if (!playing) state.wxRadarFrameOffset = null
+    },
+    setWxRadarFrameOffset(
+      state,
+      { payload: offset }: PayloadAction<number | null>,
+    ) {
+      state.wxRadarFrameOffset = offset
     },
     setSatellite(state, { payload: active }: PayloadAction<boolean>) {
       state.satellite = setLocalStorage("map.satellite", active)
@@ -165,7 +238,18 @@ const mapSlice = createSlice({
 export const selectLevel = (store: RootState) => store.map.level
 export const selectOpenFlightmapsOnMap = (store: RootState) => store.map.ofm
 export const selectDFSOnMap = (store: RootState) => store.map.dfs
-export const selectDWDOnMap = (store: RootState) => store.map.dwd
+export const selectWxRadarOnMap = (store: RootState) => store.map.wxRadar
+export const selectWxRadarOffset = (store: RootState) => store.map.wxRadarOffset
+export const selectWxRadarRangeStart = (store: RootState) =>
+  store.map.wxRadarRangeStart
+export const selectWxRadarRangeEnd = (store: RootState) =>
+  store.map.wxRadarRangeEnd
+export const selectWxRadarPlaying = (store: RootState) =>
+  store.map.wxRadarPlaying
+export const selectWxRadarLoadedUrls = (store: RootState) =>
+  store.map.wxRadarLoadedUrls
+export const selectWxRadarFrameOffset = (store: RootState) =>
+  store.map.wxRadarFrameOffset
 export const selectSatelliteOnMap = (store: RootState) => store.map.satellite
 export const selectLightning = (store: RootState) => store.map.lightning
 export const selectSectorsOnMap = (store: RootState) => store.map.sectors
@@ -187,7 +271,13 @@ export const {
   setLevel,
   setOpenFlightmaps,
   setDFS,
-  setDWD,
+  setWxRadar,
+  setWxRadarOffset,
+  setWxRadarRangeHandle,
+  setWxRadarPlaying,
+  setWxRadarFrameOffset,
+  markWxRadarImageLoaded,
+  markWxRadarImageGone,
   setSatellite,
   setLightning,
   setSectors,

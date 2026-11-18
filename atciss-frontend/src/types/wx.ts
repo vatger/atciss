@@ -59,3 +59,18 @@ export interface Sigmet {
   coords: LatLngTuple[] | LatLngTuple[][]
   rawSigmet: string
 }
+
+export interface WxRadarFrame {
+  time: string
+  /** Steps relative to `latest`: negative are past observations, positive forecast */
+  offset: number
+  forecast: boolean
+  url: string
+}
+
+export interface WxRadarFrames {
+  latest: string | null
+  /** [[south, west], [north, east]] */
+  bounds: [[number, number], [number, number]]
+  frames: WxRadarFrame[]
+}

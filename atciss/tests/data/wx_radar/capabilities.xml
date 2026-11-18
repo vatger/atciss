@@ -1,0 +1,5 @@
+<Layer queryable="1">
+  <Name>dwd:Niederschlagsradar</Name>
+  <Dimension name="time" default="current" units="ISO8601">2026-11-14T00:00:00.000Z/2026-11-17T18:35:00.000Z/PT5M</Dimension>
+  <Dimension name="REFERENCE_TIME" default="2026-11-17T16:35:00.000Z" units="ISO8601">2026-11-14T00:00:00.000Z,2026-11-14T00:05:00.000Z</Dimension>
+</Layer>

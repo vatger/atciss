@@ -9,7 +9,7 @@ import {
   selectAreasOnMap,
   selectAreasVLARAOnMap,
   selectDFSOnMap,
-  selectDWDOnMap,
+  selectWxRadarOnMap,
   selectLightning,
   selectLoaOnMap,
   selectOpenFlightmapsOnMap,
@@ -23,7 +23,7 @@ import {
   setAreasDFS,
   setAreasVLARA,
   setDFS,
-  setDWD,
+  setWxRadar,
   setLightning,
   setLoa,
   setOpenFlightmaps,
@@ -34,6 +34,7 @@ import {
 } from "services/mapSlice"
 import { Button, Flex } from "theme-ui"
 import { SectorControls } from "../SectorControls"
+import { WxRadarTimeChoice } from "./WxRadarTimeChoice"
 import { LevelChoice } from "./LevelChoice"
 import { WindLevelChoice } from "./WindLevelChoice"
 import { Search } from "./search/Search"
@@ -45,7 +46,7 @@ export const MapControls = ({ map }: { map: RefObject<Map> }) => {
 
   const ofm = useAppSelector(selectOpenFlightmapsOnMap)
   const dfs = useAppSelector(selectDFSOnMap)
-  const dwd = useAppSelector(selectDWDOnMap)
+  const wxRadar = useAppSelector(selectWxRadarOnMap)
   const satellite = useAppSelector(selectSatelliteOnMap)
   const lightning = useAppSelector(selectLightning)
   const sectors = useAppSelector(selectSectorsOnMap)
@@ -118,9 +119,9 @@ export const MapControls = ({ map }: { map: RefObject<Map> }) => {
           <polyline points="13 11 9 17 15 17 11 23"></polyline>
         </svg>
         <Button
-          variant={dwd ? "selectedSecondaryNav" : "secondaryNav"}
+          variant={wxRadar ? "selectedSecondaryNav" : "secondaryNav"}
           sx={{ flex: 1 }}
-          onClick={() => dispatch(setDWD(!dwd))}
+          onClick={() => dispatch(setWxRadar(!wxRadar))}
         >
           DWD Precip
         </Button>
@@ -139,6 +140,7 @@ export const MapControls = ({ map }: { map: RefObject<Map> }) => {
           SIGMET
         </Button>
       </Flex>
+      {wxRadar && <WxRadarTimeChoice />}
       <Flex
         sx={{ justifyContent: "space-evenly", gap: 2, alignItems: "center" }}
       >
