@@ -29,4 +29,4 @@ export type DraftRunwayConditions = Partial<
   Record<RunwayZone, DraftRunwayCondition>
 >
 
-export type RccMode = "ez" | "ad"
+export type RccMode = "easy" | "advanced"
