@@ -1,79 +1,38 @@
-/** @jsxImportSource theme-ui */
-
-import { skipToken } from "@reduxjs/toolkit/query"
+import { useAppDispatch, useAppSelector } from "app/hooks"
 import { XmSelect } from "components/atciss/XmSelect"
-import { usePollRawMetar } from "services/metarApi"
-import { Aerodrome } from "types/dfs"
-import { Box, Text } from "theme-ui"
+import { selectFirMajorAerodromes } from "services/configSlice"
+import { selectRccAerodromeIcao, setRccAerodrome } from "services/rccSlice"
+import { Box, Link, Text } from "theme-ui"
 
-export const AirportSelector = ({
-  icaos,
-  aerodromes,
-  value,
-  onChange,
-}: {
-  icaos: string[]
-  aerodromes: Record<string, Aerodrome>
-  value: string | null
-  onChange: (icao: string | null) => void
-}) => {
-  const { data: rawMetar } = usePollRawMetar(value ?? skipToken)
+export const AirportSelector = () => {
+  const dispatch = useAppDispatch()
+  const icao = useAppSelector(selectRccAerodromeIcao)
+  const majorAerodromes = useAppSelector(selectFirMajorAerodromes)
 
   return (
-    <Box
-      sx={{ display: "grid", gridTemplateColumns: ["1fr", "1fr 1fr"], gap: 3 }}
-    >
-      <Box>
-        <Text variant="label">Airport</Text>
-        <XmSelect
-          sx={{ width: "100%", mt: 1 }}
-          value={value ?? ""}
-          onChange={(e) => onChange(e.target.value || null)}
+    <Box>
+      <Text variant="label">Airport</Text>
+      <XmSelect
+        sx={{ width: "100%", mt: 1 }}
+        value={icao ?? ""}
+        onChange={(e) => dispatch(setRccAerodrome(e.target.value))}
+      >
+        {majorAerodromes.toSorted().map((ad) => (
+          <option key={ad} value={ad}>
+            {ad}
+          </option>
+        ))}
+      </XmSelect>
+      {icao && (
+        <Link
+          href={`https://atis.guru/atis/${icao}`}
+          target="_blank"
+          rel="noreferrer"
+          sx={{ display: "block", mt: 2 }}
         >
-          <option value="">Select airport</option>
-          {icaos.map((icao) => (
-            <option key={icao} value={icao}>
-              {icao}
-              {aerodromes[icao]?.name ? ` - ${aerodromes[icao].name}` : ""}
-            </option>
-          ))}
-        </XmSelect>
-        {value && (
-          <a
-            href={`https://atis.guru/atis/${value}`}
-            target="_blank"
-            rel="noreferrer"
-            sx={{
-              fontSize: 0,
-              mt: 1,
-              display: "inline-block",
-              color: "primary",
-            }}
-          >
-            open ATIS.guru (real-world ATIS, may be outdated) ↗
-          </a>
-        )}
-      </Box>
-      <Box>
-        <Text variant="label">METAR</Text>
-        <Box
-          sx={{
-            p: 2,
-            mt: 1,
-            borderStyle: "inset",
-            fontFamily: "monospace",
-            fontSize: 1,
-            minHeight: "2.5em",
-            wordBreak: "break-word",
-          }}
-        >
-          {value
-            ? rawMetar
-              ? rawMetar.replace(/.*?[A-Z]{4}\s/, "")
-              : "…"
-            : "No airport selected"}
-        </Box>
-      </Box>
+          ATIS.guru (real-world ATIS, may be outdated)
+        </Link>
+      )}
     </Box>
   )
 }

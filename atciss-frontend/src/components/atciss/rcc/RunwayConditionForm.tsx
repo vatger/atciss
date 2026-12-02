@@ -1,13 +1,15 @@
-/** @jsxImportSource theme-ui */
-
+import { useAppDispatch, useAppSelector } from "app/hooks"
 import { XmSelect } from "components/atciss/XmSelect"
-import { Box, Button, Grid, Text } from "theme-ui"
 import {
-  Deposit,
-  DraftRunwayConditions,
-  RunwayCondition,
-  RunwayZone,
-} from "types/rcc"
+  selectRccAerodromeIcao,
+  selectRccConditions,
+  selectRccMode,
+  setRccUniformCondition,
+  setRccZoneCondition,
+} from "services/rccSlice"
+import { RUNWAY_ZONES, incompleteZones } from "services/rccGenerator"
+import { Box, Button, Grid, Text } from "theme-ui"
+import { Deposit, RunwayCondition } from "types/rcc"
 
 const easyOptions: { label: string; condition: RunwayCondition }[] = [
   {
@@ -43,113 +45,89 @@ const deposits: Deposit[] = [
 const depositLabel = (deposit: Deposit) =>
   deposit.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())
 
-const zones: { key: RunwayZone; label: string }[] = [
-  { key: "tdz", label: "TDZ" },
-  { key: "mid", label: "MID" },
-  { key: "end", label: "END" },
-]
+export const RunwayConditionForm = ({ runway }: { runway: string }) => {
+  const dispatch = useAppDispatch()
+  const icao = useAppSelector(selectRccAerodromeIcao)
+  const mode = useAppSelector(selectRccMode)
+  const condition = useAppSelector(selectRccConditions)[runway]
+  const incomplete = incompleteZones(condition)
 
-const isZoneComplete = (zone: DraftRunwayConditions[RunwayZone] | undefined) =>
-  !!zone &&
-  zone.conditionCode !== undefined &&
-  zone.deposit !== undefined &&
-  zone.coverage !== undefined
+  if (!icao) return null
 
-export const RunwayConditionForm = ({
-  runway,
-  mode,
-  condition,
-  submitted,
-  setCondition,
-  setEasyCondition,
-}: {
-  runway: string
-  mode: "ez" | "ad"
-  condition: DraftRunwayConditions | undefined
-  submitted: boolean
-  setCondition: (
-    runway: string,
-    zone: RunwayZone,
-    updates: Partial<RunwayCondition>,
-  ) => void
-  setEasyCondition: (runway: string, condition: RunwayCondition) => void
-}) => {
-  if (mode === "ez") {
+  if (mode === "easy") {
     const active = condition?.tdz
-    const incomplete = submitted && !active
 
     return (
       <Box>
-        {incomplete && (
-          <Text sx={{ color: "red", fontSize: 1, display: "block", mb: 2 }}>
-            Please select a surface condition — this runway will be skipped from
-            the report until then.
-          </Text>
-        )}
         <Grid
           sx={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(8rem, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(8em, 1fr))",
             gap: 2,
           }}
         >
-          {easyOptions.map(({ label, condition: c }) => (
+          {easyOptions.map(({ label, condition: option }) => (
             <Button
               key={label}
               variant={
-                active?.conditionCode === c.conditionCode &&
-                active?.deposit === c.deposit
+                active?.conditionCode === option.conditionCode &&
+                active.deposit === option.deposit
                   ? "selectedSecondaryNav"
                   : "secondaryNav"
               }
-              onClick={() => setEasyCondition(runway, c)}
+              onClick={() =>
+                dispatch(
+                  setRccUniformCondition({ icao, runway, condition: option }),
+                )
+              }
             >
               {label}
             </Button>
           ))}
         </Grid>
+        {incomplete.length > 0 && (
+          <Text sx={{ display: "block", mt: 1, color: "orange", fontSize: 1 }}>
+            Select a surface condition to include this runway.
+          </Text>
+        )}
       </Box>
     )
   }
 
-  const incompleteZones = zones.filter(
-    (z) => !isZoneComplete(condition?.[z.key]),
-  )
-  const showWarning = submitted && incompleteZones.length > 0
-
   return (
     <Box>
-      {showWarning && (
-        <Text sx={{ color: "red", fontSize: 1, display: "block", mb: 2 }}>
-          Please complete {incompleteZones.map((z) => z.label).join(", ")} —
-          this runway will be skipped from the report until then.
-        </Text>
-      )}
       <Grid sx={{ gridTemplateColumns: ["1fr", "1fr 1fr 1fr"], gap: 3 }}>
-        {zones.map((zone) => {
-          const zoneValue = condition?.[zone.key]
-          const zoneWarning = submitted && !isZoneComplete(zoneValue)
-          const hideDepositCoverage = zoneValue?.conditionCode === 6
+        {RUNWAY_ZONES.map(({ key, label }) => {
+          const zone = condition?.[key]
+          const zoneIncomplete = incomplete.some((z) => z.key === key)
 
           return (
-            <Box key={zone.key}>
+            <Box key={key}>
               <Text
                 variant="label"
-                sx={{ display: "block", textAlign: "center", mb: 1 }}
+                sx={{
+                  display: "block",
+                  mb: 1,
+                  color: zoneIncomplete ? "orange" : "text",
+                }}
               >
-                {zone.label}
-                {zoneWarning ? " ⚠" : ""}
+                {label}
               </Text>
 
-              <Text variant="label" sx={{ fontSize: 0 }}>
+              <Text variant="label" sx={{ display: "block", fontSize: 0 }}>
                 Runway condition code
               </Text>
               <XmSelect
                 sx={{ width: "100%", mb: 2 }}
-                value={zoneValue?.conditionCode ?? ""}
+                value={zone?.conditionCode ?? ""}
                 onChange={(e) =>
-                  setCondition(runway, zone.key, {
-                    conditionCode: Number(e.target.value),
-                  })
+                  dispatch(
+                    setRccZoneCondition({
+                      icao,
+                      runway,
+                      zone: key,
+                      updates: { conditionCode: Number(e.target.value) },
+                    }),
+                  )
                 }
               >
                 <option value="" disabled>
@@ -162,18 +140,23 @@ export const RunwayConditionForm = ({
                 ))}
               </XmSelect>
 
-              {!hideDepositCoverage && (
+              {zone?.conditionCode !== 6 && (
                 <>
-                  <Text variant="label" sx={{ fontSize: 0 }}>
+                  <Text variant="label" sx={{ display: "block", fontSize: 0 }}>
                     Deposit
                   </Text>
                   <XmSelect
                     sx={{ width: "100%", mb: 2 }}
-                    value={zoneValue?.deposit ?? ""}
+                    value={zone?.deposit ?? ""}
                     onChange={(e) =>
-                      setCondition(runway, zone.key, {
-                        deposit: e.target.value as Deposit,
-                      })
+                      dispatch(
+                        setRccZoneCondition({
+                          icao,
+                          runway,
+                          zone: key,
+                          updates: { deposit: e.target.value as Deposit },
+                        }),
+                      )
                     }
                   >
                     <option value="" disabled>
@@ -186,16 +169,21 @@ export const RunwayConditionForm = ({
                     ))}
                   </XmSelect>
 
-                  <Text variant="label" sx={{ fontSize: 0 }}>
+                  <Text variant="label" sx={{ display: "block", fontSize: 0 }}>
                     Coverage
                   </Text>
                   <XmSelect
                     sx={{ width: "100%" }}
-                    value={zoneValue?.coverage ?? ""}
+                    value={zone?.coverage ?? ""}
                     onChange={(e) =>
-                      setCondition(runway, zone.key, {
-                        coverage: Number(e.target.value),
-                      })
+                      dispatch(
+                        setRccZoneCondition({
+                          icao,
+                          runway,
+                          zone: key,
+                          updates: { coverage: Number(e.target.value) },
+                        }),
+                      )
                     }
                   >
                     <option value="" disabled>
@@ -213,6 +201,12 @@ export const RunwayConditionForm = ({
           )
         })}
       </Grid>
+      {incomplete.length > 0 && (
+        <Text sx={{ display: "block", mt: 1, color: "orange", fontSize: 1 }}>
+          Complete {incomplete.map((z) => z.label).join(", ")} to include this
+          runway.
+        </Text>
+      )}
     </Box>
   )
 }
