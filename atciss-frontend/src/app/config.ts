@@ -18,7 +18,10 @@ interface Page {
   areas: Record<string, string[]>
 }
 interface AerodromeSetup {
-  splitATIS: boolean
+  splitATIS?: boolean
+  // Runway directions in the DFS AIXM data that are not used operationally
+  // (or only for VFR traffic), so the RCC generator does not offer them.
+  rccExcludedRunways?: string[]
 }
 
 export const SPLIT_PRESETS: Record<
@@ -717,5 +720,15 @@ export const FIR_SETTINGS: Record<string, FIR> = {
 export const AD_SETUP: Record<string, AerodromeSetup> = {
   EDDF: {
     splitATIS: true,
+    rccExcludedRunways: ["36", "07Y", "25Y"],
+  },
+  EDDN: {
+    rccExcludedRunways: ["28Y", "10Y"],
+  },
+  EDDV: {
+    rccExcludedRunways: ["27C", "09C"],
+  },
+  EDDW: {
+    rccExcludedRunways: ["23"],
   },
 }

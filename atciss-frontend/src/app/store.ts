@@ -17,6 +17,7 @@ import { api } from "services/api"
 import { loaDocsReducer } from "services/loaDocsSlice"
 import { windApi } from "services/windApi"
 import { createWxRadarPlayback } from "services/wxRadarPlayback"
+import { rccReducer } from "services/rccSlice"
 
 export const appReducer = combineReducers({
   [api.reducerPath]: api.reducer,
@@ -30,6 +31,7 @@ export const appReducer = combineReducers({
   map: mapReducer,
   notamView: notamReducer,
   loaDocs: loaDocsReducer,
+  rcc: rccReducer,
 })
 
 export const store = configureStore({
