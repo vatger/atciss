@@ -44,7 +44,7 @@
     "@vitejs/plugin-react": "^6",
     "@vitest/browser-playwright": "^5.1.2",
     "eslint": "^10",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "jsdom": "^31.0.1",
     "playwright": "1.63.0",
