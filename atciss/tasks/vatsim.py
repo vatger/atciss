@@ -13,6 +13,7 @@ from vatsim.types import Atis, Controller, Pilot, VatsimData
 
 from atciss.app.utils import get_aiohttp_client
 from atciss.app.utils.redis import Redis, get_redis
+from atciss.app.views.atis import LAST_ATIS_TTL_SECONDS, AtisStatus
 from atciss.app.views.basic_ad import BasicAD
 from atciss.app.views.vatsim import AerodromeTraffic, Traffic
 from atciss.tkq import broker
@@ -47,6 +48,8 @@ async def fetch_vatsim_data(
 
     traffic = await calc_trafficboard_data(data.pilots, redis)
 
+    now = datetime.now(UTC)
+
     async with redis.pipeline() as pipe:
         keys = await redis.keys("vatsim:atis:*")
         keys.extend(await redis.keys("vatsim:controller:*"))
@@ -58,6 +61,20 @@ async def fetch_vatsim_data(
 
         for atis in data.atis:
             pipe.set(f"vatsim:atis:{atis.callsign}", TypeAdapter(Atis).dump_json(atis))
+
+            # Keep a copy that outlives the station going offline. The key must not
+            # match `vatsim:atis:*`, which is purged above on every run.
+            if atis.text_atis is not None:
+                last_atis = AtisStatus.model_validate({
+                    **atis.model_dump(),
+                    "online": False,
+                    "last_seen": now,
+                })
+                pipe.set(
+                    f"vatsim:last_atis:{atis.callsign}",
+                    last_atis.model_dump_json(),
+                    ex=LAST_ATIS_TTL_SECONDS,
+                )
 
         for controller in controllers:
             pipe.set(
