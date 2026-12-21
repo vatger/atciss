@@ -51,6 +51,10 @@ const Atis = ({ sx }: { sx?: ThemeUIStyleObject }) => {
                 </Flex>
               )
             }
+            const adAtis = atis?.[aerodrome]
+            // Last known ATIS of a station that went offline is shown shaded
+            const atisSx: ThemeUIStyleObject =
+              adAtis?.online === false ? { color: "textDisabled" } : {}
             const obs = new Date(`${metar.time}`)
             const wind = metar.wind_dir !== null ? z3(metar.wind_dir) : "VRB"
             const wind_gust = metar.wind_gust ? `G${z2(metar.wind_gust)}` : ""
@@ -93,8 +97,8 @@ const Atis = ({ sx }: { sx?: ThemeUIStyleObject }) => {
                   <Text variant="atisL" sx={{ fontWeight: "bold" }}>
                     {aerodrome}
                   </Text>
-                  <Text variant="atisXL">
-                    {atis?.[aerodrome]?.atis_code ?? "-"}
+                  <Text variant="atisXL" sx={atisSx}>
+                    {adAtis?.atis_code ?? "-"}
                   </Text>
                   <Text>
                     <Text variant="label">OBS: </Text>
@@ -119,8 +123,8 @@ const Atis = ({ sx }: { sx?: ThemeUIStyleObject }) => {
                 <AtisRow>
                   <Box>
                     <Text variant="label">Rwy: </Text>
-                    <Text variant="atisL">
-                      {atis?.[aerodrome]?.runways_in_use.join(" ")}
+                    <Text variant="atisL" sx={atisSx}>
+                      {adAtis?.runways_in_use.join(" ")}
                     </Text>
                   </Box>
                   <Box>
@@ -140,12 +144,17 @@ const Atis = ({ sx }: { sx?: ThemeUIStyleObject }) => {
                     Info:
                   </Text>
                   <Text
-                    sx={{ flexGrow: 1, borderStyle: "inset", display: "block" }}
+                    sx={{
+                      flexGrow: 1,
+                      borderStyle: "inset",
+                      display: "block",
+                      ...atisSx,
+                    }}
                   >
-                    {atis?.[aerodrome]?.text_atis?.match(
+                    {adAtis?.text_atis?.match(
                       /(EXPECT.*?)\s(DEPARTURE\sRWYS|TRL|WHEN\sPASSING|WHEN\sAIRBORNE|RUNWAYS?\sIN USE|AIRCRAFT\sWITH\sPARKING)/s,
                     )?.[1] ??
-                      atis?.[aerodrome]?.text_atis ??
+                      adAtis?.text_atis ??
                       "Offline"}
                   </Text>
                 </Flex>

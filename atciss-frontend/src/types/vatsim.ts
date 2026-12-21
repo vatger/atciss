@@ -6,6 +6,9 @@ export interface Atis {
   atis_code: string
   text_atis: string
   runways_in_use: string[]
+  /** false: station is offline, data is the last known ATIS */
+  online: boolean
+  last_seen: string | null
 }
 
 export interface Traffic {

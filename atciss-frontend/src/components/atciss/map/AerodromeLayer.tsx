@@ -1,6 +1,7 @@
 import { createSelector } from "@reduxjs/toolkit"
 import { useAppSelector } from "app/hooks"
 import { Tooltip } from "components/atciss/map/Tooltip"
+import { DateTime } from "luxon"
 import { memo } from "react"
 import { CircleMarker, LayerGroup } from "react-leaflet"
 import {
@@ -124,12 +125,22 @@ const AerodromeMarkerComponent = ({ icao }: { icao: string }) => {
                   ATIS
                   {atis.runways_in_use.length > 0 &&
                     ` (${atis.runways_in_use.join(", ")})`}
+                  {!atis.online &&
+                    ` – offline${
+                      atis.last_seen
+                        ? `, last seen ${DateTime.fromISO(atis.last_seen)
+                            .toUTC()
+                            .toFormat("HHmm")}Z`
+                        : ""
+                    }`}
                 </Text>
                 <Text>
                   {atis.name} ({atis.cid}, {atis.frequency})
                 </Text>
               </Flex>
-              <pre>{atis?.text_atis}</pre>
+              <pre style={atis.online ? undefined : { opacity: 0.6 }}>
+                {atis?.text_atis}
+              </pre>
             </Box>
           )}
         </Tooltip>
