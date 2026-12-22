@@ -1,8 +1,22 @@
+import re
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
+from vatsim.types import Atis as VatsimAtis
 from vatsim.types import Pilot
+
+LDG_TKOF_RE = re.compile(r"\b(?:LDG|TKOF)\s(?:AND\s)?(?:RWYS?\s)?([0-9]{2}[LCR]?)\b")
+
+
+class Atis(VatsimAtis):
+    @model_validator(mode="after")
+    def ldg_tkof_runways(self) -> Self:
+        """Recognise "LDG 15 TKOF 23", which the library's "RWY ..." pattern misses."""
+        if not self.runways_in_use and self.text_atis:
+            self.runways_in_use = list(dict.fromkeys(LDG_TKOF_RE.findall(self.text_atis)))
+        return self
 
 
 @dataclass

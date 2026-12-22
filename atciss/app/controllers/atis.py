@@ -7,13 +7,13 @@ from fastapi.responses import PlainTextResponse
 from jinja2 import Environment, FileSystemLoader
 from loguru import logger
 from pydantic import TypeAdapter
-from vatsim.types import Atis
 
 from atciss.app.controllers.metar import fetch_metar
 from atciss.app.utils.redis import Redis, get_redis
 from atciss.app.views.atis import VerbalizedMetarModel, autohandoff
 from atciss.app.views.metar import AirportIcao
 from atciss.app.views.sector import Airport
+from atciss.app.views.vatsim import Atis
 from atciss.config import settings
 
 router = APIRouter()
