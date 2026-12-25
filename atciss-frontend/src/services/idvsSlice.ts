@@ -8,6 +8,8 @@ interface ConfigState {
   activeAerodrome: string
   atisRwyConfigOpen: boolean
   showAnalogWindRose: boolean
+  // manually noted RVR values, keyed by rvrKey(icao, runway, point)
+  manualRvr: Record<string, number>
 }
 
 const idvsSlice = createSlice({
@@ -16,6 +18,7 @@ const idvsSlice = createSlice({
     activeAerodrome: localStorageOrDefault("idvs.activeAerodrome", "EDDM"),
     atisRwyConfigOpen: false,
     showAnalogWindRose: localStorageOrDefault("idvs.analogWindRose", true),
+    manualRvr: {},
   } as ConfigState,
   reducers: {
     setActiveAerodrome(state, { payload }: PayloadAction<string>) {
@@ -26,6 +29,17 @@ const idvsSlice = createSlice({
     },
     setAnalogWindRoseShown(state, { payload }: PayloadAction<boolean>) {
       state.showAnalogWindRose = setLocalStorage("idvs.analogWindRose", payload)
+    },
+    setManualRvr(
+      state,
+      { payload }: PayloadAction<{ key: string; value: number | null }>,
+    ) {
+      state.manualRvr = Object.fromEntries([
+        ...Object.entries(state.manualRvr).filter(
+          ([key]) => key !== payload.key,
+        ),
+        ...(payload.value === null ? [] : [[payload.key, payload.value]]),
+      ]) as Record<string, number>
     },
   },
 })
@@ -38,6 +52,8 @@ export const selectAtisRwyConfigOpen = (store: RootState) =>
 
 export const selectShowAnalogWindRose = (store: RootState) =>
   store.idvs.showAnalogWindRose
+
+export const selectManualRvr = (store: RootState) => store.idvs.manualRvr
 
 export const selectRunwayDirection = createSelector(
   (store) => store,
@@ -67,5 +83,6 @@ export const {
   setActiveAerodrome,
   setAtisRwyConfigOpen,
   setAnalogWindRoseShown,
+  setManualRvr,
 } = idvsSlice.actions
 export const { reducer: idvsReducer } = idvsSlice
