@@ -2,9 +2,20 @@ import re
 from collections.abc import Sequence
 
 from loguru import logger
-from pydantic import BaseModel, computed_field
+from pydantic import AwareDatetime, BaseModel, computed_field
+from vatsim.types import Atis
 
 from atciss.app.views.metar import MetarModel
+
+# How long the last known ATIS of a station is kept after it went offline.
+LAST_ATIS_TTL_SECONDS = 30 * 60
+
+
+class AtisStatus(Atis):
+    """ATIS including its online state."""
+
+    online: bool = True
+    last_seen: AwareDatetime | None = None
 
 
 def concatSep(lst: Sequence[str | None], sep: str = " ") -> str:

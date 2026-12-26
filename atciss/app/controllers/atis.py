@@ -7,11 +7,10 @@ from fastapi.responses import PlainTextResponse
 from jinja2 import Environment, FileSystemLoader
 from loguru import logger
 from pydantic import TypeAdapter
-from vatsim.types import Atis
 
 from atciss.app.controllers.metar import fetch_metar
 from atciss.app.utils.redis import Redis, get_redis
-from atciss.app.views.atis import VerbalizedMetarModel, autohandoff
+from atciss.app.views.atis import AtisStatus, VerbalizedMetarModel, autohandoff
 from atciss.app.views.metar import AirportIcao
 from atciss.app.views.sector import Airport
 from atciss.config import settings
@@ -127,16 +126,24 @@ AD_CONFIG = {
 async def atis_get(
     airports: Annotated[Sequence[AirportIcao], Query(alias="icao", default_factory=list)],
     redis: Annotated[Redis, Depends(get_redis)],
-) -> dict[str, Atis]:
-    """Get Atis for airport."""
+) -> dict[str, AtisStatus]:
+    """Get ATIS for airport.
+
+    Falls back to the last known ATIS (marked as not online) for a while after
+    the station went offline.
+    """
 
     atis = {}
     for icao in airports:
         icao = icao.upper()
         atis_json = cast("str | None", await redis.get(f"vatsim:atis:{icao}"))
-        if atis_json is None:
+        if atis_json is not None:
+            atis[icao] = AtisStatus.model_validate_json(atis_json)
             continue
-        atis[icao] = TypeAdapter(Atis).validate_json(atis_json)
+
+        last_atis_json = cast("str | None", await redis.get(f"vatsim:last_atis:{icao}"))
+        if last_atis_json is not None:
+            atis[icao] = AtisStatus.model_validate_json(last_atis_json)
 
     return atis
 

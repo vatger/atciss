@@ -197,7 +197,8 @@ export const HorizontalRunwayStrip = ({
           backgroundColor: "#6c6c6c",
           height: "3.5rem",
           marginLeft: "4rem",
-          color: "white",
+          // Runway in use from the last known ATIS of an offline station
+          color: atis?.online === false ? "#aaa" : "white",
           fontSize: "3rem",
           p: 1,
           alignItems: "center",

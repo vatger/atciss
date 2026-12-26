@@ -212,6 +212,8 @@ export const Wind = () => {
 
   const atis = useAppSelector((store) => selectAtis(store, aerodrome))
   const splitAtis = AD_SETUP?.[aerodrome]?.splitATIS || false
+  // Last known ATIS of a station that went offline is shown shaded
+  const atisColor = atis?.online === false ? "textDisabled" : undefined
 
   const dispatch = useAppDispatch()
 
@@ -234,20 +236,20 @@ export const Wind = () => {
             <>
               <Flex sx={{ flexDirection: "column", flexGrow: 1 }}>
                 ARR
-                <InfoBox sx={{ fontSize: 6, flexGrow: 1 }}>
+                <InfoBox sx={{ fontSize: 6, flexGrow: 1, color: atisColor }}>
                   {atis?.atis_code ?? "-"}
                 </InfoBox>
               </Flex>
               <Flex sx={{ flexDirection: "column", flexGrow: 1 }}>
                 DEP
-                <InfoBox sx={{ fontSize: 6, flexGrow: 1 }}>
+                <InfoBox sx={{ fontSize: 6, flexGrow: 1, color: atisColor }}>
                   {atis?.atis_code ?? "-"}
                 </InfoBox>
               </Flex>
             </>
           )}
           {!splitAtis && (
-            <InfoBox sx={{ fontSize: 6, flexGrow: 1 }}>
+            <InfoBox sx={{ fontSize: 6, flexGrow: 1, color: atisColor }}>
               {atis?.atis_code ?? "-"}
             </InfoBox>
           )}

@@ -16,6 +16,7 @@ export const useAtcissTheme = useTheme as () => AtcissTheme
 export const theme: AtcissTheme = {
   colors: {
     text: "#000",
+    textDisabled: "#777",
     invertedText: "#fff",
     background: "#eaeaea",
     inputBackground: "#fff",
@@ -35,6 +36,7 @@ export const theme: AtcissTheme = {
     modes: {
       dark: {
         text: "#fff",
+        textDisabled: "#777",
         invertedText: "#000",
         background: "#222",
         inputBackground: "#000",
